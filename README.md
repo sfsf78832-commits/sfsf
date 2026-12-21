@@ -1,141 +1,102 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>مركز الملصقات - صانع ملصقات مميز</title>
-    <style>
-        body {
-            background-color: #0b0f19;
-            color: #ffffff;
-            font-family: Tahoma, sans-serif;
-            margin: 0;
-            padding: 0;
-            padding-bottom: 70px;
-        }
-        .app-container {
-            padding: 15px;
-        }
-        .app-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 20px;
-        }
-        .hub-title {
-            font-weight: bold;
-            color: #ff9800;
-        }
-        .tab-content {
-            display: none;
-        }
-        .tab-content.active {
-            display: block;
-        }
-        .bottom-nav {
-            position: fixed;
-            bottom: 0;
-            left: 0;
-            width: 100%;
-            background-color: #131826;
-            display: flex;
-            justify-content: space-around;
-            padding: 10px 0;
-            border-top: 1px solid #222b3c;
-        }
-        .nav-item {
-            background: none;
-            border: none;
-            color: #8c9bae;
-            cursor: pointer;
-            font-size: 14px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        .nav-item.active {
-            color: #ff9800;
-        }
-        .card {
-            background-color: #131826;
-            padding: 15px;
-            border-radius: 10px;
-            margin-bottom: 15px;
-            text-align: center;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صفصف — رفع فيديو إلى تيليغرام</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #090b0f;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      width: min(92vw, 420px);
+      background: #12161f;
+      border: 1px solid #262e3d;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.2rem; }
+    .sub { margin: 0 0 16px; font-size: .85rem; color: #94a3b8; }
+    label { display: block; margin: 12px 0 6px; font-size: .9rem; color: #cbd5e1; }
+    input, button {
+      width: 100%;
+      border-radius: 10px;
+      padding: 12px;
+      font-size: .95rem;
+    }
+    input {
+      background: #0b0e14;
+      color: #fff;
+      border: 1px solid #2c3648;
+    }
+    button {
+      margin-top: 16px;
+      background: #2563eb;
+      color: #fff;
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:disabled { opacity: .6; cursor: not-allowed; }
+    .status {
+      margin-top: 14px;
+      font-size: .9rem;
+      line-height: 1.5;
+      word-break: break-word;
+      color: #e2e8f0;
+    }
+  </style>
 </head>
 <body>
+  <div class="card">
+    <h1>رفع فيديو إلى تيليغرام</h1>
+    <p class="sub">إدارة: صفصف (@r_3_4)</p>
 
-    <div class="app-container">
-        <!-- الهيدر العلوي -->
-        <header class="app-header">
-            <div class="logo-area">
-                <span class="hub-icon">⚡</span>
-                <span class="hub-title">STICKER HUB</span>
-            </div>
-        </header>
+    <form id="uploadForm">
+      <label for="chatId">Chat ID</label>
+      <input id="chatId" name="chat_id" type="text" placeholder="مثال: 123456789" required />
 
-        <!-- صفحة الرئيسية -->
-        <div id="home-tab" class="tab-content active">
-            <div class="card">
-                <h3>أهلاً بك في صانع الملصقات المميز</h3>
-                <p>الملصقات المميزة الاحترافية في التليجرام بلكششن وسورس المساعدة.</p>
-            </div>
-        </div>
+      <label for="video">ملف الفيديو</label>
+      <input id="video" name="video" type="file" accept="video/*" required />
 
-        <!-- صفحة إنشاء ملصق -->
-        <div id="create-tab" class="tab-content">
-            <div class="card">
-                <h3>تجربة صفصف - صنع ملصقات مميزة</h3>
-                <p>اختر قالباً لبدء تصميم الملصق</p>
-                <div style="border: 2px dashed #3a4b6c; padding: 20px; border-radius: 10px; margin-top: 10px;">
-                    إرسال ملصق جديد ليصبح قالباً +
-                </div>
-            </div>
-        </div>
+      <button id="submitBtn" type="submit">إرسال الفيديو</button>
+    </form>
 
-        <!-- صفحة حزمي -->
-        <div id="packs-tab" class="tab-content">
-            <div class="card">
-                <h3>حزمي وملصقاتي المنشأة</h3>
-                <p>ليس لديك حزم ملصقات مسجلة حالياً.</p>
-            </div>
-        </div>
-    </div>
+    <div id="status" class="status"></div>
+  </div>
 
-    <!-- الشريط السفلي (Navigation Bar) -->
-    <nav class="bottom-nav">
-        <button class="nav-item" onclick="switchTab('packs-tab', this)">
-            <span>📦</span>
-            <span>حزمي</span>
-        </button>
-        <button class="nav-item" onclick="switchTab('create-tab', this)">
-            <span>➕</span>
-            <span>إنشاء ملصق</span>
-        </button>
-        <button class="nav-item active" onclick="switchTab('home-tab', this)">
-            <span>🏠</span>
-            <span>الرئيسية</span>
-        </button>
-    </nav>
+  <script>
+    const WORKER_URL = "https://mute-block-4cfc.sfsf78832.workers.dev";
+    const form = document.getElementById("uploadForm");
+    const statusEl = document.getElementById("status");
+    const btn = document.getElementById("submitBtn");
 
-    <script>
-        function switchTab(tabId, element) {
-            // إخفاء كل الصفحات
-            document.querySelectorAll('.tab-content').forEach(tab => {
-                tab.classList.remove('active');
-            });
-            
-            // إزالة التفعيل من كل الأزرار
-            document.querySelectorAll('.nav-item').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            
-            // إظهار الصفحة المطلوبة وتفعيل زرها
-            document.getElementById(tabId).classList.add('active');
-            element.classList.add('active');
-        }
-    </script>
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const fd = new FormData(form);
+      btn.disabled = true;
+      statusEl.textContent = "جاري الرفع...";
+
+      try {
+        const res = await fetch(WORKER_URL, { method: "POST", body: fd });
+        const text = await res.text();
+        statusEl.textContent = res.ok
+          ? `تم الإرسال: ${text}`
+          : `خطأ (${res.status}): ${text}`;
+      } catch (err) {
+        statusEl.textContent = `تعذر الاتصال: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
 </body>
 </html>
