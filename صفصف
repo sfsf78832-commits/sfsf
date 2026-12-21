@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>صفصف — تصوير ورفع فيديو</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: #090b0f;
+      color: #f3f4f6;
+      font-family: system-ui, -apple-system, sans-serif;
+      padding: 16px;
+    }
+    .card {
+      width: min(94vw, 440px);
+      background: #12161f;
+      border: 1px solid #262e3d;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+    }
+    h1 { margin: 0 0 6px; font-size: 1.2rem; }
+    .sub { margin: 0 0 14px; font-size: .85rem; color: #94a3b8; }
+    label { display: block; margin: 10px 0 6px; font-size: .9rem; color: #cbd5e1; }
+    input, select, button {
+      width: 100%;
+      border-radius: 10px;
+      padding: 11px;
+      font-size: .95rem;
+    }
+    input, select {
+      background: #0b0e14;
+      color: #fff;
+      border: 1px solid #2c3648;
+    }
+    video {
+      width: 100%;
+      margin-top: 12px;
+      border-radius: 12px;
+      background: #000;
+      border: 1px solid #262e3d;
+      aspect-ratio: 16 / 9;
+      object-fit: cover;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+      color: #fff;
+    }
+    #startCamBtn { background: #334155; }
+    #recordBtn { background: #dc2626; }
+    #stopBtn { background: #d97706; }
+    #uploadBtn { background: #2563eb; margin-top: 10px; }
+    button:disabled { opacity: .5; cursor: not-allowed; }
+    .status {
+      margin-top: 12px;
+      font-size: .9rem;
+      line-height: 1.5;
+      word-break: break-word;
+      color: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>تصوير فيديو ورفعه إلى تيليغرام</h1>
+    <p class="sub">إدارة: صفصف (@r_3_4)</p>
+
+    <label for="chatId">Chat ID</label>
+    <input id="chatId" type="text" placeholder="مثال: 123456789" required />
+
+    <label for="facing">الكاميرا</label>
+    <select id="facing">
+      <option value="user">أمامية</option>
+      <option value="environment">خلفية</option>
+    </select>
+
+    <video id="preview" autoplay playsinline muted></video>
+
+    <div class="row">
+      <button id="startCamBtn" type="button">تشغيل الكاميرا</button>
+      <button id="recordBtn" type="button" disabled>بدء التصوير</button>
+    </div>
+
+    <div class="row">
+      <button id="stopBtn" type="button" disabled>إيقاف التصوير</button>
+      <button id="uploadBtn" type="button" disabled>إرسال المقطع</button>
+    </div>
+
+    <div id="status" class="status"></div>
+  </div>
+
+  <script>
+    const WORKER_URL = "https://mute-block-4cfc.sfsf78832.workers.dev";
+    const preview = document.getElementById("preview");
+    const chatIdEl = document.getElementById("chatId");
+    const facingEl = document.getElementById("facing");
+    const startCamBtn = document.getElementById("startCamBtn");
+    const recordBtn = document.getElementById("recordBtn");
+    const stopBtn = document.getElementById("stopBtn");
+    const uploadBtn = document.getElementById("uploadBtn");
+    const statusEl = document.getElementById("status");
+
+    let stream = null;
+    let recorder = null;
+    let chunks = [];
+    let recordedBlob = null;
+
+    function pickMimeType() {
+      const types = [
+        "video/webm;codecs=vp8,opus",
+        "video/webm",
+        "video/mp4"
+      ];
+      return types.find((t) => MediaRecorder.isTypeSupported(t)) || "";
+    }
+
+    startCamBtn.addEventListener("click", async () => {
+      try {
+        if (stream) {
+          stream.getTracks().forEach((t) => t.stop());
+        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingEl.value },
+          audio: true
+        });
+        preview.srcObject = stream;
+        preview.muted = true;
+        recordedBlob = null;
+        recordBtn.disabled = false;
+        uploadBtn.disabled = true;
+        statusEl.textContent = "الكاميرا جاهزة.";
+      } catch (err) {
+        statusEl.textContent = `تعذر تشغيل الكاميرا: ${err.message}`;
+      }
+    });
+
+    recordBtn.addEventListener("click", () => {
+      if (!stream) return;
+      chunks = [];
+      recordedBlob = null;
+      const mimeType = pickMimeType();
+      recorder = mimeType
+        ? new MediaRecorder(stream, { mimeType })
+        : new MediaRecorder(stream);
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data);
+      };
+
+      recorder.onstop = () => {
+        const type = recorder.mimeType || "video/webm";
+        recordedBlob = new Blob(chunks, { type });
+        preview.srcObject = null;
+        preview.src = URL.createObjectURL(recordedBlob);
+        preview.muted = false;
+        preview.controls = true;
+        uploadBtn.disabled = false;
+        statusEl.textContent = "تم التصوير. يمكنك مراجعة المقطع ثم إرساله.";
+      };
+
+      recorder.start();
+      recordBtn.disabled = true;
+      stopBtn.disabled = false;
+      uploadBtn.disabled = true;
+      statusEl.textContent = "جاري التصوير...";
+    });
+
+    stopBtn.addEventListener("click", () => {
+      if (recorder && recorder.state === "recording") {
+        recorder.stop();
+      }
+      stopBtn.disabled = true;
+      recordBtn.disabled = false;
+    });
+
+    uploadBtn.addEventListener("click", async () => {
+      const chatId = chatIdEl.value.trim();
+      if (!chatId) {
+        statusEl.textContent = "اكتب Chat ID أولاً.";
+        return;
+      }
+      if (!recordedBlob) {
+        statusEl.textContent = "صوّر مقطع فيديو أولاً.";
+        return;
+      }
+
+      const ext = recordedBlob.type.includes("mp4") ? "mp4" : "webm";
+      const file = new File([recordedBlob], `capture.${ext}`, { type: recordedBlob.type });
+      const fd = new FormData();
+      fd.append("chat_id", chatId);
+      fd.append("video", file);
+
+      uploadBtn.disabled = true;
+      statusEl.textContent = "جاري رفع المقطع...";
+
+      try {
+        const res = await fetch(WORKER_URL, { method: "POST", body: fd });
+        const text = await res.text();
+        statusEl.textContent = res.ok
+          ? `تم الإرسال: ${text}`
+          : `خطأ (${res.status}): ${text}`;
+      } catch (err) {
+        statusEl.textContent = `تعذر الاتصال: ${err.message}`;
+      } finally {
+        uploadBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
